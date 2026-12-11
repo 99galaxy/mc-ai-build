@@ -1,0 +1,20 @@
+license="Apache-2.0"
+[[mods]]
+modId="mcagent"
+version="${version}"
+displayName="AI 建造"
+authors="99galaxy"
+displayURL="https://github.com/99galaxy/mc-ai-build"
+description="填写模型 API 后，用 /aibuild 下达建造或拆除任务。按 J 查看任务、批准验收和返工。"
+
+[[dependencies.mcagent]]
+modId="neoforge"
+type="required"
+versionRange="[${neo},)"
+side="BOTH"
+
+[[dependencies.mcagent]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+side="BOTH"
