@@ -80,24 +80,9 @@ final class ModelReply {
         return turn.finish();
     }
 
-    /** Validates and normalizes a connection result or the legacy single-turn build result. */
-    String finish(Completion completion, boolean test) {
-        String text = stripReasoning(completion.content());
-        if (text.isEmpty()) {
-            if (!completion.toolCalls().isEmpty()) return completion.content();
+    static void validateConnection(Completion completion) {
+        if (stripReasoning(completion.content()).isEmpty() && completion.toolCalls().isEmpty()) {
             throw new IllegalArgumentException("模型没有返回正文，请检查推理和输出长度设置。");
-        }
-        if (test) return text;
-        String object = singleObject(text);
-        if (object == null) throw new IllegalArgumentException("模型未输出完整的施工 JSON，请重试。");
-        try {
-            String plan = JSON.fromJson(object, JsonObject.class).toString();
-            if (plan.length() > BuildMessage.MAX_LENGTH) {
-                throw new IllegalArgumentException("方案过长，请拆分任务。");
-            }
-            return plan;
-        } catch (JsonParseException | ClassCastException | IllegalStateException ex) {
-            throw new IllegalArgumentException("施工 JSON 不完整或格式错误，未执行，请重试。");
         }
     }
 
