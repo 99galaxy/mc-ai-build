@@ -91,7 +91,7 @@ final class ApiScreen extends Screen {
             status = "正在连接…";
             statusColor = 0xffffdb86;
             test.active = false;
-            checking = ModelApi.request(values(), null, "", new ModelReply(), (answer, error) -> {
+            checking = ModelApi.testConnection(values(), error -> {
                 Thread request = Thread.currentThread();
                 screenExecutor.execute(() -> {
                     if (request != checking) return;

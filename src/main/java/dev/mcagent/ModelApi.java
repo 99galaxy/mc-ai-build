@@ -14,7 +14,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 final class ModelApi {
@@ -78,28 +78,23 @@ final class ModelApi {
         }
     }
 
-    /** Existing connection-test entry point. Its signature is intentionally unchanged. */
-    static Thread request(ApiSettings settings, String task, String terrain, ModelReply reply,
-                          BiConsumer<String, String> callback) {
-        boolean test = task == null;
+    static Thread testConnection(ApiSettings settings, Consumer<String> callback) {
         var uri = settings.endpoint();
         var messages = List.of(
-                Map.of("role", "system", "content", test ? "Reply with OK." : FORMAT),
-                Map.of("role", "user", "content",
-                        test ? "Connection test" : "Terrain: " + terrain + "\nRequest: " + withOffsets(task)));
-        Duration limit = Duration.ofSeconds(test ? 60 : BuildMessage.GENERATION_SECONDS);
+                Map.of("role", "system", "content", "Reply with OK."),
+                Map.of("role", "user", "content", "Connection test"));
+        Duration limit = Duration.ofSeconds(60);
         var payload = basePayload(settings);
         payload.addProperty("stream", true);
         payload.add("messages", ModelReply.JSON.toJsonTree(messages));
 
         return Thread.ofVirtual().name("ai-build-model").start(() -> {
-            String result = null;
             String error = null;
             Thread worker = Thread.currentThread();
             var timeout = interruptAfter(worker, limit);
             try {
-                var completion = complete(uri, settings, payload, reply, limit, () -> {});
-                result = reply.finish(completion, test);
+                var completion = complete(uri, settings, payload, new ModelReply(), limit, () -> {});
+                ModelReply.validateConnection(completion);
             } catch (InterruptedException | HttpTimeoutException ex) {
                 error = "模型响应超时，请缩小需求或检查接口。";
             } catch (IOException ex) {
@@ -113,7 +108,7 @@ final class ModelApi {
             }
             // The UI also checks request identity so a cancelled call cannot complete a new job.
             if (Thread.interrupted()) error = "模型响应超时，请缩小需求或检查接口。";
-            callback.accept(result, error);
+            callback.accept(error);
         });
     }
 
